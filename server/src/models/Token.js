@@ -72,14 +72,21 @@ const tokenSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-// Prevent duplicate token numbers for the same service on the same day
+// Prevent duplicate token numbers or sequences for the same service on the same day
 tokenSchema.index(
   { serviceId: 1, queueDate: 1, tokenNumber: 1 },
+  { unique: true }
+);
+tokenSchema.index(
+  { serviceId: 1, queueDate: 1, sequence: 1 },
   { unique: true }
 );
 
 // Fast queue ordering (next waiting token, waiting position counts)
 tokenSchema.index({ serviceId: 1, queueDate: 1, status: 1, sequence: 1 });
+
+// Fast duplicate-active token checks per customer/service/day
+tokenSchema.index({ userId: 1, serviceId: 1, queueDate: 1 });
 
 // Fast customer history lookups
 tokenSchema.index({ userId: 1, createdAt: -1 });

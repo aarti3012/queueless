@@ -107,21 +107,32 @@ export async function generateToken(req, res) {
     { upsert: true, new: true }
   );
 
-  const effectivePrefix = service.prefix || org.prefix;
+  const effectivePrefix = service.prefix?.trim() || org.prefix?.trim() || "Q";
   const tokenNumber = formatTokenNumber(effectivePrefix, counter.seq);
   const cleanNotes =
     typeof notes === "string" ? notes.trim().slice(0, 240) : "";
 
-  const created = await Token.create({
-    tokenNumber,
-    sequence: counter.seq,
-    queueDate,
-    userId: req.user._id,
-    organizationId: org._id,
-    serviceId: service._id,
-    status: "waiting",
-    notes: cleanNotes,
-  });
+  let created;
+  try {
+    created = await Token.create({
+      tokenNumber,
+      sequence: counter.seq,
+      queueDate,
+      userId: req.user._id,
+      organizationId: org._id,
+      serviceId: service._id,
+      status: "waiting",
+      notes: cleanNotes,
+    });
+  } catch (err) {
+    if (err.code === 11000) {
+      throw new HttpError(
+        409,
+        "A conflicting token number was issued. Please try again."
+      );
+    }
+    throw err;
+  }
 
   const populated = await Token.findById(created._id)
     .populate("organizationId", "name category prefix address")

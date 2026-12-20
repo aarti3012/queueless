@@ -26,6 +26,7 @@ const organizationSchema = new mongoose.Schema(
     prefix: {
       type: String,
       required: [true, "Token prefix is required."],
+      unique: true,
       trim: true,
       uppercase: true,
       minlength: [1, "Token prefix must be 1–4 characters."],

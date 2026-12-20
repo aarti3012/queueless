@@ -254,7 +254,9 @@ export default function CustomerDashboard({ showToast }) {
         >
           <ClockIcon size={15} />
           Active Queue
-          <span className="tab-badge">{activeTokens.length}</span>
+          <span className="tab-badge" aria-live="polite">
+            {activeTokens.length}
+          </span>
         </button>
         <button
           type="button"

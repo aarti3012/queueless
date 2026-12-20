@@ -69,8 +69,12 @@ export async function callNextToken(req, res) {
   assertStaffOrgAccess(req.user, organizationId);
 
   const service = await Service.findById(serviceId).lean();
-  if (!service || String(service.organizationId) !== String(organizationId)) {
-    throw new HttpError(404, "Service not found for this organization.");
+  if (
+    !service ||
+    !service.isActive ||
+    String(service.organizationId) !== String(organizationId)
+  ) {
+    throw new HttpError(404, "Active service not found for this organization.");
   }
 
   const queueDate = getQueueDateKey();
@@ -137,26 +141,40 @@ export async function updateTokenStatus(req, res) {
   }
 
   const now = new Date();
-  token.status = nextStatus;
+  const updateFields = { status: nextStatus };
 
   if (nextStatus === "serving") {
-    token.calledAt = token.calledAt || now;
-    token.servedAt = now;
-  } else if (nextStatus === "completed" || nextStatus === "skipped" || nextStatus === "cancelled") {
-    token.completedAt = now;
+    updateFields.calledAt = token.calledAt || now;
+    updateFields.servedAt = now;
+  } else if (
+    nextStatus === "completed" ||
+    nextStatus === "skipped" ||
+    nextStatus === "cancelled"
+  ) {
+    updateFields.completedAt = now;
   } else if (nextStatus === "waiting") {
-    token.completedAt = null;
+    updateFields.completedAt = null;
   }
 
-  await token.save();
-
-  const populated = await Token.findById(token._id)
+  // Optimistic status guard prevents lost updates when two staff act concurrently
+  const updated = await Token.findOneAndUpdate(
+    { _id: id, status: token.status },
+    { $set: updateFields },
+    { new: true }
+  )
     .populate("userId", "name email")
     .populate("organizationId", "name category prefix")
     .populate("serviceId", "name prefix avgDurationMinutes")
     .lean();
 
-  res.json({ token: populated });
+  if (!updated) {
+    throw new HttpError(
+      409,
+      "Token status was updated by another staff member. Please refresh."
+    );
+  }
+
+  res.json({ token: updated });
 }
 
 export async function getDailyStats(req, res) {

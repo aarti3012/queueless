@@ -475,6 +475,11 @@ h1, h2, h3, p { margin: 0; }
   border: 2px solid #10b981;
   animation: ringPulse 1.6s infinite;
 }
+@media (prefers-reduced-motion: reduce) {
+  .pulse-ring, .spinner, .skel {
+    animation: none;
+  }
+}
 @keyframes ringPulse {
   0% { opacity: 0.9; transform: scale(1); }
   100% { opacity: 0; transform: scale(1.12); }

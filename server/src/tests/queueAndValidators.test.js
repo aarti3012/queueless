@@ -74,3 +74,26 @@ test("validators reject bad auth, org, service, date, and status inputs", () => 
   assert.equal(validateTokenStatus("  Serving "), "serving");
   assert.equal(escapeRegex("Lab (24x7)+"), "Lab \\(24x7\\)\\+");
 });
+
+test("formatTokenNumber rejects non-integer sequences and uppercases prefixes", () => {
+  assert.equal(formatTokenNumber("h", 42), "H042");
+  assert.throws(() => formatTokenNumber("H", 0.5));
+  assert.throws(() => formatTokenNumber("B", -1));
+});
+
+test("getQueueDateKey throws RangeError on invalid date input", () => {
+  assert.match(getQueueDateKey(), /^\d{4}-\d{2}-\d{2}$/);
+  assert.throws(() => getQueueDateKey("not-a-date"), RangeError);
+});
+
+test("estimateWaitMinutes and calculateAvgWaitMinutes handle edge inputs", () => {
+  assert.equal(estimateWaitMinutes(null, 10), 0);
+  assert.equal(estimateWaitMinutes(-5, 8), 0);
+  assert.equal(
+    calculateAvgWaitMinutes([
+      { createdAt: "2026-12-20T10:00:00Z", servedAt: "2026-12-20T10:02:00Z" },
+      { createdAt: "2026-12-20T10:00:00Z", servedAt: null },
+    ]),
+    2
+  );
+});

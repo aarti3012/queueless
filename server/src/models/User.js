@@ -34,6 +34,7 @@ const userSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "Organization",
       default: null,
+      index: true,
     },
   },
   { timestamps: true }

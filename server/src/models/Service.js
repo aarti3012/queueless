@@ -47,5 +47,13 @@ const serviceSchema = new mongoose.Schema(
 );
 
 serviceSchema.index({ organizationId: 1, isActive: 1, name: 1 });
+serviceSchema.index({ organizationId: 1, name: 1 }, { unique: true });
+serviceSchema.index(
+  { organizationId: 1, prefix: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { prefix: { $type: "string", $gt: "" } },
+  }
+);
 
 export const Service = mongoose.model("Service", serviceSchema);
